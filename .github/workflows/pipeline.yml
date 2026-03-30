@@ -1,0 +1,39 @@
+name: Pipeline de Qualidade
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # roda todo dia às 8h (cron)
+    - cron: "0 8 * * *"
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instala dependências
+        run: pip install -r requirements.txt
+
+      - name: Roda os testes
+        run: pytest tests/ -v --tb=short
+
+      - name: Roda o pipeline completo
+        run: python pipeline.py
+
+      - name: Salva Data Docs como artefato
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: data-docs
+          path: great_expectations/uncommitted/data_docs/
