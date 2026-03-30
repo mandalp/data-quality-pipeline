@@ -1,10 +1,11 @@
-from src.ingest import fetch_users
-from src.transform import transform_users
+from src.ingest import from_api
+from src.transform import transform_generic
 from expectations.users_suite import run_expectations
 
 def test_todas_expectations_passam():
-    df = transform_users(fetch_users())
-    results = run_expectations(df)
+    users = from_api("https://jsonplaceholder.typicode.com/users")
+    df = transform_generic(users, "users")
+    results = run_expectations(df, data_type="users")
     assert results["success"] == True, (
         f"Expectations falharam: {results['statistics']}"
     )

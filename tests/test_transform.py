@@ -1,10 +1,11 @@
 import pytest
-from src.ingest import fetch_users
-from src.transform import transform_users
+from src.ingest import from_api
+from src.transform import transform_generic
 
 @pytest.fixture(scope="module")
 def df():
-    return transform_users(fetch_users())
+    users = from_api("https://jsonplaceholder.typicode.com/users")
+    return transform_generic(users, "users")
 
 def test_colunas_transformadas_existem(df):
     for col in ["emailDomain", "phoneDigits", "companyKey"]:

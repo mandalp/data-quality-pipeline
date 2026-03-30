@@ -43,6 +43,7 @@ def save_run_metrics(metrics: dict):
     """
     Salva métricas de cada execução do pipeline.
     metrics = {
+        'source': 'users',
         'rows_fetched': 10,
         'rows_loaded': 10,
         'expectations_passed': 12,
@@ -51,9 +52,33 @@ def save_run_metrics(metrics: dict):
         'status': 'success'  # ou 'failed'
     }
     """
+    from sqlalchemy import text
     engine = create_engine(DB_PATH)
-    df = pd.DataFrame([{
-        "run_at": datetime.utcnow().isoformat(),
-        **metrics
-    }])
-    df.to_sql("pipeline_runs", engine, if_exists="append", index=False)
+    
+    try:
+        # Dropa e recria a tabela para garantir schema correto
+        with engine.connect() as conn:
+            conn.execute(text("DROP TABLE IF EXISTS pipeline_runs"))
+            conn.execute(text("""
+                CREATE TABLE pipeline_runs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    run_at TEXT NOT NULL,
+                    source TEXT,
+                    rows_fetched INTEGER,
+                    rows_loaded INTEGER,
+                    expectations_passed INTEGER,
+                    expectations_failed INTEGER,
+                    duration_seconds REAL,
+                    status TEXT
+                )
+            """))
+            conn.commit()
+        
+        df = pd.DataFrame([{
+            "run_at": datetime.utcnow().isoformat(),
+            **metrics
+        }])
+        df.to_sql("pipeline_runs", engine, if_exists="append", index=False)
+        print(f"Métricas salvas: {metrics['source']} - {metrics['status']}")
+    finally:
+        engine.dispose()

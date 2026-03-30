@@ -1,9 +1,9 @@
 import pytest
-from src.ingest import fetch_users
+from src.ingest import from_api
 
 @pytest.fixture(scope="module")
 def users():
-    return fetch_users()
+    return from_api("https://jsonplaceholder.typicode.com/users")
 
 def test_retorna_lista(users):
     assert isinstance(users, list)
